@@ -1,0 +1,3 @@
+tailscale-state/
+ssh-keys/
+.env

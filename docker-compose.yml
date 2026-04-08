@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  # Connect to tailscale
+  ${PROJECT_NAME}-tailscale:
+    build: ./tailscale-docker
+    container_name: ${PROJECT_NAME}-tailscale
+    hostname: ${PROJECT_NAME}
+    shm_size: ${SHM_SIZE}
+    runtime: nvidia
+    devices:
+      - nvidia.com/gpu=all
+    environment:
+      - TS_AUTHKEY=${TAILSCALE_AUTH_KEY}
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_USERSPACE=false
+      - PROJECT_NAME=${PROJECT_NAME}
+      - SSH_PORT=${SSH_PORT}
+    volumes:
+      - /dev/net/tun:/dev/net/tun
+      - ./tailscale-state:/var/lib/tailscale
+      - ./.hf-cache:/workspace/.hf
+    cap_add:
+      - NET_ADMIN
+    restart: unless-stopped
+
+  # Run SSH server
+  ${PROJECT_NAME}-env:
+    build: ./ssh-server
+    container_name: ${PROJECT_NAME}-env
+    network_mode: service:${PROJECT_NAME}-tailscale
+    environment:
+      - SSH_PASSWORD=${SSH_PASSWORD}
+    restart: unless-stopped
+    volumes:
+      - ./ssh-keys:/etc/ssh/host_keys
